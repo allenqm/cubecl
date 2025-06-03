@@ -533,6 +533,13 @@ impl ComputeServer for CudaServer {
     fn memory_cleanup(&mut self) {
         self.ctx.memory_management.cleanup(true);
     }
+
+    fn create_from_external_memory(
+        &mut self,
+        descriptor: cubecl_runtime::server::ExternalMemoryDescriptor,
+    ) -> Result<Handle, cubecl_runtime::server::ExternalMemoryError> {
+        Err(cubecl_runtime::server::ExternalMemoryError::UnsupportedMemoryType)
+    }
 }
 
 fn find_resource(ctx: &mut CudaContext, binding: server::Binding) -> CudaResource {

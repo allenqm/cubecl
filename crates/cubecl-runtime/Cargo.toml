@@ -40,6 +40,12 @@ variadics_please = { workspace = true }
 serde = { workspace = true }
 toml = { workspace = true, optional = true }
 dirs = { workspace = true, optional = true }
+cudarc = { version = "0.16.3", features = [
+    "std",
+    "driver",
+    "cuda-version-from-build-system",
+    "dynamic-loading",
+], default-features = false }
 
 # Persistent cache deps - has to match the cfg(std_io) cfg.
 [target.'cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))'.dependencies]

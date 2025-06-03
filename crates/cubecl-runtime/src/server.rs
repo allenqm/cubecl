@@ -14,6 +14,7 @@ use alloc::vec::Vec;
 use core::fmt::Debug;
 use cubecl_common::{ExecutionMode, benchmark::ProfileDuration, future::DynFut};
 use cubecl_ir::Elem;
+use cudarc;
 
 /// The compute server is responsible for handling resources and computations over resources.
 ///
@@ -103,6 +104,11 @@ where
 
     /// Disable collecting timestamps.
     fn end_profile(&mut self, token: ProfilingToken) -> ProfileDuration;
+
+    fn create_from_external_memory(
+        &mut self,
+        descriptor: ExternalMemoryDescriptor,
+    ) -> Result<Handle, ExternalMemoryError>;
 }
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
@@ -401,4 +407,28 @@ impl Clone for CubeCount {
             Self::Dynamic(handle) => Self::Dynamic(handle.clone()),
         }
     }
+}
+
+/// TODO: Does not make sense to have cudarc in here; the runtime should be
+/// agnostic to implementations.
+/// Perhaps a genertic struct ExternalMemoryDescriptor<T> over the pointer type
+/// would be better
+#[derive(Debug)]
+pub enum ExternalMemoryDescriptor {
+    /// For Cuda
+    CudaPtr {
+        ptr: cudarc::driver::sys::CUdeviceptr,
+        size_bytes: usize,
+        shape: Vec<usize>,
+        elem_size: usize,
+    },
+    // Future: Metal, Vulkan, etc.
+}
+
+/// Error type
+#[derive(Debug)]
+pub enum ExternalMemoryError {
+    UnsupportedMemoryType,
+    AllocationFailed,
+    InvalidDescriptor,
 }

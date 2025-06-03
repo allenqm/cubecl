@@ -190,6 +190,13 @@ impl ComputeServer for DummyServer {
     fn end_profile(&mut self, token: ProfilingToken) -> ProfileDuration {
         self.timestamps.stop(token)
     }
+
+    fn create_from_external_memory(
+        &mut self,
+        descriptor: cubecl_runtime::server::ExternalMemoryDescriptor,
+    ) -> Result<Handle, cubecl_runtime::server::ExternalMemoryError> {
+        Err(cubecl_runtime::server::ExternalMemoryError::UnsupportedMemoryType)
+    }
 }
 
 impl DummyServer {

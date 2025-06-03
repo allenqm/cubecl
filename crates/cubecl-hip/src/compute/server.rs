@@ -289,6 +289,13 @@ impl ComputeServer for HipServer {
                 .expect("Can't find resource"),
         )
     }
+
+    fn create_from_external_memory(
+        &mut self,
+        descriptor: cubecl_runtime::server::ExternalMemoryDescriptor,
+    ) -> Result<cubecl_runtime::server::Handle, cubecl_runtime::server::ExternalMemoryError> {
+        Err(cubecl_runtime::server::ExternalMemoryError::UnsupportedMemoryType)
+    }
 }
 
 fn find_resource(ctx: &mut HipContext, binding: server::Binding) -> HipResource {

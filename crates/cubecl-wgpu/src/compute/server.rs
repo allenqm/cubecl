@@ -239,6 +239,13 @@ impl ComputeServer for WgpuServer {
 
         handles.into_iter().zip(strides).collect()
     }
+
+    fn create_from_external_memory(
+        &mut self,
+        descriptor: cubecl_runtime::server::ExternalMemoryDescriptor,
+    ) -> Result<Handle, cubecl_runtime::server::ExternalMemoryError> {
+        Err(cubecl_runtime::server::ExternalMemoryError::UnsupportedMemoryType)
+    }
 }
 
 fn compiler(backend: wgpu::Backend) -> AutoCompiler {
