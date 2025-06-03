@@ -105,6 +105,9 @@ where
     /// Disable collecting timestamps.
     fn end_profile(&mut self, token: ProfilingToken) -> ProfileDuration;
 
+    /// Given a description of GPU memory populated by another process, stores it and returns the resource handle
+    ///
+    /// Note that this creates a copy of the external memory rather than assumes/shares ownership of it.
     fn create_from_external_memory(
         &mut self,
         descriptor: ExternalMemoryDescriptor,
@@ -409,17 +412,24 @@ impl Clone for CubeCount {
     }
 }
 
-/// TODO: Does not make sense to have cudarc in here; the runtime should be
-/// agnostic to implementations.
-/// Perhaps a genertic struct ExternalMemoryDescriptor<T> over the pointer type
-/// would be better
+/// A description of GPU memory populated by another process.  Should contain
+/// all the information (pointer type, size, shape, etc.) needed to copy or
+/// transfer ownership.
+// TODO(aqm): Does not make sense to have cudarc in here; the runtime should be
+// agnostic to implementations.
+// Perhaps a genertic struct ExternalMemoryDescriptor<T> over the pointer type
+// would be better
 #[derive(Debug)]
 pub enum ExternalMemoryDescriptor {
     /// For Cuda
     CudaPtr {
+        /// Cudarc's pointer type
         ptr: cudarc::driver::sys::CUdeviceptr,
+        /// Size of the memory in bytes
         size_bytes: usize,
+        /// The intended shape of the Tensor that will be prodced from this memory
         shape: Vec<usize>,
+        /// The size of the individual element type
         elem_size: usize,
     },
     // Future: Metal, Vulkan, etc.
@@ -428,7 +438,10 @@ pub enum ExternalMemoryDescriptor {
 /// Error type
 #[derive(Debug)]
 pub enum ExternalMemoryError {
+    /// An external source that we do not yet support
     UnsupportedMemoryType,
+    /// Creation of the Cubecl handle failed
     AllocationFailed,
+    /// The External Memory Descriptor Cannot be Parsed
     InvalidDescriptor,
 }

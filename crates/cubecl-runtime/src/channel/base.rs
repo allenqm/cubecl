@@ -3,7 +3,8 @@ use cubecl_common::{ExecutionMode, benchmark::ProfileDuration, future::DynFut};
 use crate::{
     logging::ServerLogger,
     server::{
-        Binding, BindingWithMeta, Bindings, ComputeServer, CubeCount, Handle, ProfilingToken,
+        Binding, BindingWithMeta, Bindings, ComputeServer, CubeCount, ExternalMemoryDescriptor,
+        ExternalMemoryError, Handle, ProfilingToken,
     },
     storage::{BindingResource, ComputeStorage},
 };
@@ -86,4 +87,12 @@ pub trait ComputeChannel<Server: ComputeServer>: Clone + core::fmt::Debug + Send
     ///
     /// You can retrieve the Duration of the client profile asynchronously. This function will handle any required synchronization.
     fn end_profile(&self, token: ProfilingToken) -> ProfileDuration;
+
+    /// Given a description of GPU memory populated by another process, stores it and returns the resource handle
+    ///
+    /// Note that this creates a copy of the external memory rather than assumes/shares ownership of it.
+    fn create_from_external_memory(
+        &self,
+        descriptor: ExternalMemoryDescriptor,
+    ) -> Result<Handle, ExternalMemoryError>;
 }

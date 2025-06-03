@@ -538,7 +538,35 @@ impl ComputeServer for CudaServer {
         &mut self,
         descriptor: cubecl_runtime::server::ExternalMemoryDescriptor,
     ) -> Result<Handle, cubecl_runtime::server::ExternalMemoryError> {
-        Err(cubecl_runtime::server::ExternalMemoryError::UnsupportedMemoryType)
+        // Err(cubecl_runtime::server::ExternalMemoryError::UnsupportedMemoryType)
+
+        match descriptor {
+            cubecl_runtime::server::ExternalMemoryDescriptor::CudaPtr {
+                ptr, size_bytes, ..
+            } => {
+                // Your GPU-to-GPU copy implementation
+                let handle = self.empty(size_bytes);
+                // ... copy logic here
+                let ctx = self.get_context();
+
+                let binding = handle.clone().binding(); // TODO: Confirm clone is okay here
+                let dst_resource = ctx
+                    .memory_management
+                    .get_resource(binding.memory, binding.offset_start, binding.offset_end)
+                    .expect("Failed to find resource");
+
+                unsafe {
+                    cudarc::driver::result::memcpy_dtod_async(
+                        dst_resource.ptr,
+                        ptr,
+                        size_bytes,
+                        ctx.stream,
+                    )
+                    .unwrap();
+                }
+                Ok(handle)
+            }
+        }
     }
 }
 

@@ -325,6 +325,15 @@ where
             .unwrap();
         handle_response(response.recv_blocking())
     }
+
+    //TODO(aqm): Actual impl required before merging w/origin
+    #[allow(unused_variables)]
+    fn create_from_external_memory(
+        &self,
+        descriptor: crate::server::ExternalMemoryDescriptor,
+    ) -> Result<Handle, crate::server::ExternalMemoryError> {
+        Err(crate::server::ExternalMemoryError::UnsupportedMemoryType)
+    }
 }
 
 fn handle_response<Response, Err: core::fmt::Debug>(response: Result<Response, Err>) -> Response {

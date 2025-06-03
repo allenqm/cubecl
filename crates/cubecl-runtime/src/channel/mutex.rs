@@ -1,7 +1,8 @@
 use super::ComputeChannel;
 use crate::logging::ServerLogger;
 use crate::server::{
-    Binding, BindingWithMeta, Bindings, ComputeServer, CubeCount, Handle, ProfilingToken,
+    Binding, BindingWithMeta, Bindings, ComputeServer, CubeCount, ExternalMemoryDescriptor,
+    ExternalMemoryError, Handle, ProfilingToken,
 };
 use crate::storage::{BindingResource, ComputeStorage};
 use alloc::sync::Arc;
@@ -121,5 +122,12 @@ where
 
     fn end_profile(&self, token: ProfilingToken) -> ProfileDuration {
         self.server.lock().end_profile(token)
+    }
+
+    fn create_from_external_memory(
+        &self,
+        descriptor: ExternalMemoryDescriptor,
+    ) -> Result<Handle, ExternalMemoryError> {
+        self.server.lock().create_from_external_memory(descriptor)
     }
 }

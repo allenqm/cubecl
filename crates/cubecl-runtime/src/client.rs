@@ -367,6 +367,14 @@ where
         result
     }
 
+    /// Creates a memory handle from GPU memory not managed by the CubeCL Runtime
+    pub fn create_from_external_memory(
+        &self,
+        descriptor: crate::server::ExternalMemoryDescriptor,
+    ) -> Result<Handle, crate::server::ExternalMemoryError> {
+        self.channel.create_from_external_memory(descriptor)
+    }
+
     #[cfg(not(multi_threading))]
     fn profile_guard(&self) {}
 

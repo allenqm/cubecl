@@ -191,6 +191,8 @@ impl ComputeServer for DummyServer {
         self.timestamps.stop(token)
     }
 
+    //TODO(aqm): Actual impl required before merging w/origin
+    #[allow(unused_variables)]
     fn create_from_external_memory(
         &mut self,
         descriptor: cubecl_runtime::server::ExternalMemoryDescriptor,

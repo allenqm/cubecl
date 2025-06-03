@@ -131,6 +131,15 @@ where
     fn end_profile(&self, token: ProfilingToken) -> ProfileDuration {
         self.server.borrow_mut().end_profile(token)
     }
+
+    //TODO(aqm): Actual impl required before merging w/origin
+    #[allow(unused_variables)]
+    fn create_from_external_memory(
+        &self,
+        descriptor: crate::server::ExternalMemoryDescriptor,
+    ) -> Result<Handle, crate::server::ExternalMemoryError> {
+        Err(crate::server::ExternalMemoryError::UnsupportedMemoryType)
+    }
 }
 
 /// This is unsafe, since no concurrency is supported by the `RefCell` channel.
