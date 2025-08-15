@@ -5,7 +5,8 @@ use crate::{
     memory_management::MemoryAllocationMode,
     server::{
         Allocation, AllocationDescriptor, Binding, Bindings, ComputeServer, CopyDescriptor,
-        CubeCount, IoError, ProfileError, ProfilingToken,
+        CubeCount, ExternalImportServer, ExternalMemoryError, Handle, IoError, ProfileError,
+        ProfilingToken,
     },
     storage::{BindingResource, ComputeStorage},
 };
@@ -74,4 +75,18 @@ pub trait ComputeChannel<Server: ComputeServer>: Clone + core::fmt::Debug + Send
     ///
     /// You can retrieve the Duration of the client profile asynchronously. This function will handle any required synchronization.
     fn end_profile(&self, token: ProfilingToken) -> Result<ProfileDuration, ProfileError>;
+}
+
+/// Extends a Channel implementation to import external GPU memory
+/// Only extends Channels that connect to a ComputeServer that is also an ExternalImportServer
+pub trait ExternalImportChannel<Server>: ComputeChannel<Server>
+where
+    Server: ComputeServer + ExternalImportServer,
+{
+    /// Given a description of GPU memory populated by another process, stores it and returns the resource handle
+    /// Note that this creates a copy of the external memory rather than assumes/shares ownership of it.
+    fn import_external_memory(
+        &self,
+        info: &Server::ExtMemInfo,
+    ) -> Result<Handle, ExternalMemoryError>;
 }

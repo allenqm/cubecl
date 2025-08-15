@@ -1,7 +1,9 @@
 use super::ComputeChannel;
+use crate::channel::ExternalImportChannel;
 use crate::memory_management::MemoryAllocationMode;
 use crate::server::{
-    Binding, Bindings, ComputeServer, CopyDescriptor, CubeCount, ProfileError, ProfilingToken,
+    Binding, Bindings, ComputeServer, CopyDescriptor, CubeCount, ExternalImportServer,
+    ProfileError, ProfilingToken,
 };
 use crate::storage::{BindingResource, ComputeStorage};
 use crate::{
@@ -113,5 +115,17 @@ where
     fn allocation_mode(&self, mode: MemoryAllocationMode) {
         let mut server = self.server.lock();
         server.allocation_mode(mode)
+    }
+}
+
+impl<Server> ExternalImportChannel<Server> for MutexComputeChannel<Server>
+where
+    Server: ComputeServer + ExternalImportServer,
+{
+    fn import_external_memory(
+        &self,
+        info: &<Server as crate::server::ExternalImportServer>::ExtMemInfo,
+    ) -> Result<crate::server::Handle, crate::server::ExternalMemoryError> {
+        self.server.lock().import_external_memory(info)
     }
 }

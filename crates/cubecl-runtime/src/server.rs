@@ -43,6 +43,8 @@ where
     type Storage: ComputeStorage;
     /// The type of the features supported by the server.
     type Feature: Ord + Copy + Debug + Send + Sync;
+    // /// The Info the server requires to import data from an external GPU context
+    // type ExtMemInfo;
 
     /// Reserves `size` bytes in the storage, and returns a handle over them.
     fn create(
@@ -123,6 +125,16 @@ where
 
     /// Update the memory mode of allocation in the server.
     fn allocation_mode(&mut self, mode: MemoryAllocationMode);
+
+    // /// Given a description of GPU memory populated by another process, stores it and returns the resource handle
+    // /// Note that this creates a copy of the external memory rather than assumes/shares ownership of it.
+    // #[allow(unused_variables)]
+    // fn create_from_external_memory(
+    //     &mut self,
+    //     ext_mem_info: &Self::ExtMemInfo,
+    // ) -> Result<Handle, ExternalMemoryError> {
+    //     Err(ExternalMemoryError::ServerNoExternalMemory)
+    // }
 }
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
@@ -489,4 +501,41 @@ impl Clone for CubeCount {
             Self::Dynamic(handle) => Self::Dynamic(handle.clone()),
         }
     }
+}
+
+/// Error type
+#[derive(Debug)]
+pub enum ExternalMemoryError {
+    /// An external source that we do not yet support
+    UnsupportedExternalContext,
+    /// Creation of the Cubecl handle failed
+    AllocationFailed,
+    /// The cubecl server used does not support reading external GPU memory yet
+    ServerNoExternalMemory,
+}
+
+#[allow(unused_variables)]
+impl From<IoError> for ExternalMemoryError {
+    fn from(value: IoError) -> Self {
+        ExternalMemoryError::AllocationFailed
+    }
+}
+
+/// A type for servers that do not support external memory import.
+/// Note: This cannot be constructed, we we'll get a compile time error
+/// if external_memory methods are called on backends that don't support
+/// it
+pub enum ExtMemNotImplementedInfo {}
+
+/// Extends a Server implementation to import external GPU memory
+pub trait ExternalImportServer {
+    /// A type containing the information the server needs to import external GPU memory
+    type ExtMemInfo;
+
+    /// Given a description of GPU memory populated by another process, stores it and returns the resource handle
+    /// Note that this creates a copy of the external memory rather than assumes/shares ownership of it.
+    fn import_external_memory(
+        &mut self,
+        info: &Self::ExtMemInfo,
+    ) -> Result<Handle, ExternalMemoryError>;
 }

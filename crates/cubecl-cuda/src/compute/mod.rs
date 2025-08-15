@@ -3,6 +3,7 @@ mod storage;
 
 pub(crate) mod fence;
 
+pub use server::cuda_external::CudaExtMemInfo;
 pub use server::*;
 pub use storage::*;
 

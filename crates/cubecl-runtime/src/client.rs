@@ -1,13 +1,14 @@
 use crate::{
     DeviceProperties,
-    channel::ComputeChannel,
+    channel::{ComputeChannel, ExternalImportChannel},
     config::{TypeNameFormatLevel, type_name_format},
     kernel::KernelMetadata,
     logging::{ProfileLevel, ServerLogger},
     memory_management::{MemoryAllocationMode, MemoryUsage},
     server::{
         Allocation, AllocationDescriptor, AllocationKind, Binding, Bindings, ComputeServer,
-        CopyDescriptor, CubeCount, Handle, IoError, ProfileError,
+        CopyDescriptor, CubeCount, ExternalImportServer, ExternalMemoryError, Handle, IoError,
+        ProfileError,
     },
     storage::{BindingResource, ComputeStorage},
 };
@@ -56,6 +57,21 @@ where
             channel: self.channel.clone(),
             state: self.state.clone(),
         }
+    }
+}
+
+impl<Server, Channel> ComputeClient<Server, Channel>
+where
+    Server: ComputeServer + ExternalImportServer,
+    Channel: ExternalImportChannel<Server>,
+{
+    /// Given a description of GPU memory populated by another process, stores it and returns the resource handle
+    /// Note that this creates a copy of the external memory rather than assumes/shares ownership of it.
+    pub fn import_external_memory(
+        &self,
+        info: &Server::ExtMemInfo,
+    ) -> Result<Handle, ExternalMemoryError> {
+        self.channel.import_external_memory(info)
     }
 }
 

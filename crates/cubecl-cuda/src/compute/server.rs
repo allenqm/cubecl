@@ -928,3 +928,75 @@ pub fn valid_strides(shape: &[usize], strides: &[usize]) -> bool {
     }
     true
 }
+
+pub mod cuda_external {
+    use cubecl_core::server::{ExternalImportServer, ExternalMemoryError, Handle};
+
+    use super::*;
+
+    #[derive(new, Debug)]
+    pub struct CudaExtMemInfo {
+        /// Cudarc's pointer type
+        ptr: cudarc::driver::sys::CUdeviceptr,
+        /// Size of the memory in bytes
+        size_bytes: usize,
+        /// The intended shape of the Tensor that will be prodced from this memory
+        shape: Vec<usize>,
+        /// The size of the individual element type
+        elem_size: usize,
+    }
+
+    impl CudaExtMemInfo {
+        /// Returns the CUDA device pointer
+        pub fn ptr(&self) -> cudarc::driver::sys::CUdeviceptr {
+            self.ptr
+        }
+
+        /// Returns the size of the memory in bytes
+        pub fn size_bytes(&self) -> usize {
+            self.size_bytes
+        }
+
+        /// Returns a reference to the shape vector
+        pub fn shape(&self) -> &[usize] {
+            &self.shape
+        }
+
+        /// Returns the size of individual elements
+        pub fn elem_size(&self) -> usize {
+            self.elem_size
+        }
+    }
+
+    impl ExternalImportServer for CudaServer {
+        type ExtMemInfo = CudaExtMemInfo; // e.g., SameContextPtr | ExternalFd | IpcMem
+        fn import_external_memory(
+            &mut self,
+            info: &Self::ExtMemInfo,
+        ) -> Result<Handle, ExternalMemoryError> {
+            let CudaExtMemInfo {
+                ptr, size_bytes, ..
+            } = info;
+            let ctx = self.get_context();
+            let handle = ctx.memory_management.reserve(*size_bytes as u64, None)?;
+            let mem_handle = server::Handle::new(handle, None, None, *size_bytes as u64);
+
+            let binding = mem_handle.clone().binding(); // TODO: Confirm clone is okay here
+            let dst_resource = ctx
+                .memory_management
+                .get_resource(binding.memory, binding.offset_start, binding.offset_end)
+                .expect("Failed to find resource");
+
+            unsafe {
+                cudarc::driver::result::memcpy_dtod_async(
+                    dst_resource.ptr,
+                    *ptr,
+                    *size_bytes,
+                    ctx.stream,
+                )
+                .unwrap();
+            }
+            Ok(mem_handle)
+        }
+    }
+}
